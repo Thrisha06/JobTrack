@@ -35,24 +35,56 @@ export const isSafeHttpUrl = (url) => {
   }
 };
 
+const INTERNAL_KEYWORDS = ['Mongo', 'TLS', 'connect', 'socket',
+  'ECONNREFUSED', 'ETIMEDOUT', 'ENOTFOUND', 'stack trace'];
+
+const containsInternalKeyword = (value = '') => INTERNAL_KEYWORDS.some((kw) =>
+  String(value).toLowerCase().includes(kw.toLowerCase())
+);
+
 export const parseApiError = (error, fallback = 'Something went wrong. Please try again.') => {
   if (!error) return { message: fallback, fieldErrors: {} };
 
   const data = error.response?.data;
+  const status = error.response?.status ?? error.status;
   const fieldErrors = {};
 
   if (Array.isArray(data?.errors)) {
     for (const item of data.errors) {
       if (item?.field && !fieldErrors[item.field]) {
-        fieldErrors[item.field] = item.message;
+        const itemMessage = typeof item.message === 'string' ? item.message : '';
+        if (itemMessage && !containsInternalKeyword(itemMessage)) {
+          fieldErrors[item.field] = itemMessage;
+        }
       }
     }
   }
 
-  let message = data?.message || error.message || fallback;
+  let message;
 
-  if (!error.response && error.code === 'ERR_NETWORK') {
+  // Network-level failures (no response, ECONNREFUSED, ETIMEDOUT, ENOTFOUND)
+  if (!error.response && (error.code === 'ERR_NETWORK' ||
+    error.code === 'ECONNREFUSED' ||
+    error.code === 'ETIMEDOUT' ||
+    error.code === 'ENOTFOUND')) {
     message = 'Unable to reach the server. Please verify the backend API is running.';
+  }
+
+  // HTTP 5xx responses
+  if (!message && status && status >= 500) {
+    message = status === 503
+      ? 'The service is temporarily unavailable. Please try again later.'
+      : 'Something went wrong on the server. Please try again later.';
+  }
+
+  if (!message) {
+    const rawMessage =
+      typeof data?.message === 'string' ? data?.message :
+      typeof error.message === 'string' ? error.message :
+      fallback;
+
+    // Mask raw internal messages so they never appear in the UI
+    message = containsInternalKeyword(rawMessage) ? fallback : rawMessage;
   }
 
   return { message, fieldErrors };
