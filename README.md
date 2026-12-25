@@ -505,3 +505,8 @@ npm.cmd run test:integration  # Live MongoDB Atlas CRUD, ownership & dashboard t
 
 ### Mobile View
 ![JobTrack Mobile Responsive View](docs/screenshots/08-mobile-view.png)
+## Code0 Usage Documentation
+
+Code0 was used for project architecture planning, frontend API error handling, and backend authentication and security review.
+
+For detailed contributions, independent verification, testing results, and outcomes, refer to the [Code0 Usage Documentation](docs/CODE0_USAGE.md).
