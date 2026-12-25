@@ -8,8 +8,8 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "test": "node --test tests/jobs.unit.test.js",
-    "test:integration": "node --test tests/jobs.integration.test.js"
+    "test": "node --test tests/jobs.unit.test.js tests/dashboard.unit.test.js",
+    "test:integration": "node --test tests/jobs.integration.test.js tests/dashboard.integration.test.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
